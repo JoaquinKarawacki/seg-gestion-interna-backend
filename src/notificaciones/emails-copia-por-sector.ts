@@ -27,7 +27,7 @@ const EMAILS_COPIA_POR_SECTOR: Record<string, string[]> = {
   ADMINISTRACION: GESTION,
   VENTAS: GESTION,
   HELIOTEC: [
-    'albornoz@segingenieria.com',
+    'garfinkel@segingenieria.com',
     'rodriguez@segingenieria.com',
     'acosta@segingenieria.com',
   ],

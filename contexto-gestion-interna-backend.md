@@ -1148,6 +1148,8 @@ Continuación de la sección anterior. Documenta **todo lo posterior al 2026-10-
 
 - **Copia por sector** (commits `990f067`, `b4bef06`, `9bf6dc8`): `src/notificaciones/emails-copia-por-sector.ts` define `obtenerEmailsEnCopiaPorSector(nombreSector)`.
   - Busca por nombre de sector normalizado (trim + mayúsculas) y tiene tres grupos: "Gestión" (AE, ECR, ISO, CONSULTING, SEG EMOVE/EMOVE, RENOVABLES - ESCO, ADMINISTRACION, VENTAS), HELIOTEC y SEG GREEN POWER.
+  - 2026-12-10: en HELIOTEC se sumó `garfinkel@` y se sacó `albornoz@` (que igual sigue recibiendo el mail de OP aprobada por tener rol PAGOS). Lista actual de HELIOTEC: garfinkel, rodriguez, acosta.
+  - Ojo: no es CC real. `CorreoService.enviar` manda a todos (destinatarios por etapa + copia del sector) en `toRecipients`. Cambiar la lista requiere deploy.
   - Si el sector no tiene lista (por ejemplo INDICADORES), el mail sale sin copia. El encargado no está en estas listas porque se le notifica aparte.
 - **Datos bancarios del proveedor en el mail de OP para PAGOS** (commit `2b73b4b`): cuando la forma de pago es transferencia, el mail de la OP aprobada incluye banco, tipo y número de cuenta. Si faltan, agrega un aviso para completarlos.
 - **Total con IVA en el mail de OC y OP** (commit `db309a0`): helper `calcularMontoConIva`. Suma el IVA solo si la orden paga IVA y el monto es neto.
