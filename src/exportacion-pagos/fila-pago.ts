@@ -3,7 +3,9 @@ import {
   ETIQUETAS_FORMA_PAGO,
   ETIQUETAS_TIPO,
   ETIQUETAS_TIPO_CUENTA,
+  etiquetaSiNo,
 } from '../notificaciones/etiquetas-correo';
+import { calcularMontoConIvaRedondeado } from '../ordenes-compra/ordenes-compra.constantes';
 import { cuentaSegunMoneda } from '../proveedores/cuenta-segun-moneda';
 import type { OrdenPagoParaPago } from '../ordenes-pago/interfaces/ordenes-pago-repositorio.interface';
 
@@ -21,7 +23,11 @@ export interface FilaPago {
   // Marca si al proveedor le faltan banco o número de cuenta, para que el Excel
   // los resalte en vez de mostrar celdas en blanco.
   faltanDatosBancarios: boolean;
+  // Monto cargado en la OP (sin IVA).
   monto: number;
+  pagaIva: string;
+  // Lo que hay que transferir: monto + IVA si la OP paga IVA; si no, el monto.
+  montoConIva: number;
   moneda: string;
   formaPago: string;
   tipo: string;
@@ -64,6 +70,12 @@ export function mapearFilaPago(orden: OrdenPagoParaPago): FilaPago {
     numeroCuenta,
     faltanDatosBancarios: banco === '' || numeroCuenta === '',
     monto: orden.monto.toNumber(),
+    pagaIva: etiquetaSiNo(orden.pagaIva),
+    montoConIva: calcularMontoConIvaRedondeado(
+      orden.monto.toNumber(),
+      orden.pagaIva,
+      orden.ivaIncluido,
+    ),
     moneda: orden.moneda,
     formaPago: ETIQUETAS_FORMA_PAGO[orden.formaPago],
     tipo: ETIQUETAS_TIPO[orden.tipo],
