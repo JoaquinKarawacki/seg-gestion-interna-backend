@@ -1142,7 +1142,11 @@ Continuación de la sección anterior. Documenta **todo lo posterior al 2026-10-
 
 - `numeroCuenta` se reemplazó por `numeroCuentaPesos` y `numeroCuentaDolares`. Las dos son opcionales, pero el service exige **al menos una**. `banco` y `tipoCuenta` siguen siendo compartidos.
 - La migración pasó la cuenta existente a pesos.
-- El mail de OP y el Excel de pagos usan por ahora **una cuenta por defecto**: pesos si existe, si no dólares. Todavía no eligen según la moneda de la OP.
+- **Cuenta según la moneda de la OP** (2026-12, commit `b599ad5`): el mail de OP y el Excel de pagos usan `cuentaSegunMoneda` (`src/proveedores/cuenta-segun-moneda.ts`). UYU usa la cuenta en pesos; USD/EUR la cuenta en dólares. Si al proveedor le falta la cuenta de esa moneda, se avisa ("FALTAN DATOS" en el Excel) en vez de mostrar la otra.
+
+### ADMIN anula OC y OP de cualquier sector (2026-12, commit `f19a5eb`)
+
+Con multi-rol, un usuario ADMIN + ENCARGADO caía en el chequeo de sector del encargado y recibía 403 `SIN_PERMISO_SOBRE_SECTOR` al anular órdenes de otros sectores. Ahora el chequeo de sector al anular solo aplica si el usuario **no** es ADMIN (en `ordenes-compra-aprobacion.service.ts` y `ordenes-pago-aprobacion.service.ts`).
 
 ### Notificaciones (mails)
 
@@ -1162,9 +1166,10 @@ Hay cuatro módulos con el mismo patrón: `fila-*.ts` (mapeo puro, sin exceljs, 
 |---|---|---|---|
 | `GET /exportacion-pagos` | solo `PAGOS` | OP en `APROBADO` listas para pagar, con datos bancarios (en rojo "FALTAN DATOS" si no están) y quién la aprobó (del historial PENDIENTE→APROBADO) | `78d10b4` |
 | `GET /exportacion-compras` | cualquier autenticado | OC vigentes (sin BORRADOR/ANULADO) | `d73eabe` |
-| `GET /exportacion-ordenes-pago` | cualquier autenticado | OP vigentes (sin BORRADOR/ANULADO): estado, proveedor, concepto, monto, paga IVA, forma de pago, tipo, proyecto (PI - nombre), cliente, sector, solicitante, OC de origen | `3fca3e4` (2026-11-19) |
+| `GET /exportacion-ordenes-pago` | cualquier autenticado | OP vigentes (sin BORRADOR/ANULADO): estado, proveedor, concepto, monto sin IVA, paga IVA, total con IVA, forma de pago, tipo, proyecto (PI - nombre), cliente, sector, solicitante, OC de origen | `3fca3e4` (2026-11-19) |
 | `GET /exportacion-cotizaciones` | cualquier autenticado | todas las cotizaciones: OC de origen + su estado y categoría, proyecto, cliente, proveedor, sector, monto total, IVA incluido, **comprometido en OP** (suma de las OP no anuladas, igual criterio que `sumarMontoPorCotizacion`), **saldo** (en rojo si es negativo) | `3fca3e4` (2026-11-19) |
 
+- **Total con IVA** (2026-12-11, commit `77587c1`): el monto de OC/OP se carga siempre **sin IVA** (el front manda `ivaIncluido: false`) y aparte está el check `pagaIva`. Los Excel de **pagos, OP y OC** muestran tres columnas: **Monto sin IVA | Paga IVA | Total con IVA**. El total sale de `calcularMontoConIvaRedondeado` (`src/ordenes-compra/ordenes-compra.constantes.ts`, misma cuenta que los mails): monto × 1,22 si paga IVA y es neto; el monto tal cual si no paga IVA o si ya lo incluye; redondeado a centavos. En el Excel de pagos el total va en negrita (es lo que se transfiere). El de **cotizaciones no cambió**: la cotización no tiene `pagaIva` y su comprometido/saldo comparan netos contra neto. Specs unitarios en `fila-pago.spec.ts`, `fila-orden-pago.spec.ts` y `fila-compra.spec.ts`.
 - Repositorios: `buscarAprobadasParaPago()` y `buscarParaExportar()` en OP; `buscarParaExportar()` en OC y en Cotizaciones. Cada uno trae todas las relaciones en una sola query.
 - Deuda menor aceptada: el builder y `fechaArchivo()` están copiados en los cuatro módulos. Si aparece un quinto, conviene sacarlos a un helper común.
 
@@ -1185,13 +1190,13 @@ Hay cuatro módulos con el mismo patrón: `fila-*.ts` (mapeo puro, sin exceljs, 
 - **En prod** se aplican solas con `migrate deploy` en cada deploy (CMD del Dockerfile).
 - **En local** `migrate deploy` también suele fallar por el historial inconsistente de la base local. Se corre el SQL directo contra el contenedor `seg-gestion-interna-postgres` (postgres:16) y después `npx prisma migrate resolve --applied <nombre>`. Ojo: hay otro contenedor `seg-postgres` (postgres:18) que no es el de este proyecto.
 
-### Pendientes y deuda conocidos (al 2026-11-19)
+### Pendientes y deuda conocidos (al 2026-12-11)
 
-- **Tests ≈ 0**: hay un solo `.spec.ts`, el default de Nest. `test:e2e` no arranca (problema de `ts-jest` con los imports `.js` del client de Prisma bajo `nodenext`). Toda la verificación se hace contra la API. Lo prioritario para cubrir: transiciones de estado de OC/OP y permisos (encargado, suplente, multi-rol).
+- **Tests pocos**: además del default de Nest hay specs unitarios de `AprobadorOrdenPagoService` y de los mapeos de los Excel de pagos/OP/OC (jest unitario corre bien). `test:e2e` no arranca (problema de `ts-jest` con los imports `.js` del client de Prisma bajo `nodenext`). Toda la verificación se hace contra la API. Lo prioritario para cubrir: transiciones de estado de OC/OP y permisos (encargado, suplente, multi-rol).
 - **Condición de carrera en `ValidarMontoNoExcedeCotizacionEslabon`**: hace check-then-act sin lock, así que dos OP creadas a la vez podrían superar juntas la cotización. Es poco probable. Además, su mensaje dice "orden de compra" cuando debería decir "orden de pago".
-- El mail de OP y el Excel de pagos todavía no eligen la cuenta del proveedor según la moneda.
 - `prisma/datos-reales/*.json` tiene RUTs y datos bancarios reales trackeados en git. Está bien mientras el repo sea privado.
-- La base de prod no tiene OC, OP ni cotizaciones al 2026-11-19 (todavía no está en uso). Los Excel se verificaron en prod solo con la base vacía; el cálculo de las filas se verificó estáticamente.
+- Prod ya tiene datos reales (desde el 2026-11-20). Los Excel no se volvieron a verificar en prod tras el cambio de total con IVA; el cálculo de las filas está cubierto por los specs.
+- Backend sin rate limiting ni helmet (el login no tiene throttle).
 
 ---
 
