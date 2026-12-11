@@ -14,7 +14,9 @@ const COLUMNAS: DefinicionColumna[] = [
   { header: 'Proyecto', key: 'proyecto', width: 32 },
   { header: 'Proveedor', key: 'proveedor', width: 28 },
   { header: 'Sector', key: 'sector', width: 18 },
-  { header: 'Monto', key: 'monto', width: 14 },
+  { header: 'Monto sin IVA', key: 'monto', width: 14 },
+  { header: 'Paga IVA', key: 'pagaIva', width: 10 },
+  { header: 'Total con IVA', key: 'montoConIva', width: 14 },
   { header: 'Moneda', key: 'moneda', width: 8 },
   { header: 'Estado', key: 'estado', width: 14 },
 ];
@@ -46,9 +48,10 @@ export async function construirExcelCompras(
   for (const fila of filas) {
     const agregada = hoja.addRow(fila);
     agregada.getCell('monto').numFmt = '#,##0.00';
+    agregada.getCell('montoConIva').numFmt = '#,##0.00';
   }
 
-  hoja.autoFilter = { from: 'A1', to: 'H1' };
+  hoja.autoFilter = { from: 'A1', to: 'J1' };
 
   const buffer = await libro.xlsx.writeBuffer();
   return Buffer.from(buffer);

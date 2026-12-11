@@ -21,7 +21,9 @@ const COLUMNAS: DefinicionColumna[] = [
   { header: 'Banco', key: 'banco', width: 20 },
   { header: 'Tipo de cuenta', key: 'tipoCuenta', width: 16 },
   { header: 'N° de cuenta', key: 'numeroCuenta', width: 22 },
-  { header: 'Monto', key: 'monto', width: 14 },
+  { header: 'Monto sin IVA', key: 'monto', width: 14 },
+  { header: 'Paga IVA', key: 'pagaIva', width: 10 },
+  { header: 'Total con IVA', key: 'montoConIva', width: 14 },
   { header: 'Moneda', key: 'moneda', width: 8 },
   { header: 'Forma de pago', key: 'formaPago', width: 20 },
   { header: 'Tipo', key: 'tipo', width: 12 },
@@ -67,6 +69,10 @@ export async function construirExcelPagos(filas: FilaPago[]): Promise<Buffer> {
 
     agregada.getCell('fecha').numFmt = 'dd/mm/yyyy';
     agregada.getCell('monto').numFmt = '#,##0.00';
+    // El total con IVA es lo que se transfiere: en negrita para que resalte.
+    const total = agregada.getCell('montoConIva');
+    total.numFmt = '#,##0.00';
+    total.font = { bold: true };
 
     if (fila.faltanDatosBancarios) {
       for (const key of ['banco', 'numeroCuenta'] as const) {
@@ -81,7 +87,7 @@ export async function construirExcelPagos(filas: FilaPago[]): Promise<Buffer> {
     }
   }
 
-  hoja.autoFilter = { from: 'A1', to: 'R1' };
+  hoja.autoFilter = { from: 'A1', to: 'T1' };
 
   const buffer = await libro.xlsx.writeBuffer();
   return Buffer.from(buffer);

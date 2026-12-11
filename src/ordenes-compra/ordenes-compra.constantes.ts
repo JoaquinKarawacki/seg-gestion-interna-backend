@@ -39,3 +39,16 @@ export function calcularMontoConIva(
 ): number {
   return pagaIva && !ivaIncluido ? monto * (1 + TASA_IVA) : monto;
 }
+
+// Igual que `calcularMontoConIva`, redondeado a centavos. Es lo que muestran
+// los Excel como "Total con IVA" (el monto a pagar), para no arrastrar
+// decimales de float (ej. 333,33 * 1,22 = 406,6626 -> 406,66).
+export function calcularMontoConIvaRedondeado(
+  monto: number,
+  pagaIva: boolean,
+  ivaIncluido: boolean,
+): number {
+  return (
+    Math.round(calcularMontoConIva(monto, pagaIva, ivaIncluido) * 100) / 100
+  );
+}

@@ -14,9 +14,10 @@ const COLUMNAS: DefinicionColumna[] = [
   { header: 'Estado', key: 'estado', width: 16 },
   { header: 'Proveedor', key: 'proveedor', width: 28 },
   { header: 'Concepto', key: 'concepto', width: 36 },
-  { header: 'Monto', key: 'monto', width: 14 },
-  { header: 'Moneda', key: 'moneda', width: 8 },
+  { header: 'Monto sin IVA', key: 'monto', width: 14 },
   { header: 'Paga IVA', key: 'pagaIva', width: 10 },
+  { header: 'Total con IVA', key: 'montoConIva', width: 14 },
+  { header: 'Moneda', key: 'moneda', width: 8 },
   { header: 'Forma de pago', key: 'formaPago', width: 22 },
   { header: 'Tipo', key: 'tipo', width: 12 },
   { header: 'Proyecto', key: 'proyecto', width: 32 },
@@ -54,9 +55,10 @@ export async function construirExcelOrdenesPago(
     const agregada = hoja.addRow(fila);
     agregada.getCell('fecha').numFmt = 'dd/mm/yyyy';
     agregada.getCell('monto').numFmt = '#,##0.00';
+    agregada.getCell('montoConIva').numFmt = '#,##0.00';
   }
 
-  hoja.autoFilter = { from: 'A1', to: 'O1' };
+  hoja.autoFilter = { from: 'A1', to: 'P1' };
 
   const buffer = await libro.xlsx.writeBuffer();
   return Buffer.from(buffer);
