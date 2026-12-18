@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { separarDestinatarios } from './separar-destinatarios';
 
 interface TokenEnCache {
   token: string;
@@ -62,11 +63,13 @@ export class CorreoService {
   }
 
   async enviar(
-    destinatarios: string[],
+    para: string[],
     asunto: string,
     cuerpoHtml: string,
+    copia: string[] = [],
   ): Promise<void> {
-    if (destinatarios.length === 0) return;
+    const destinatarios = separarDestinatarios(para, copia);
+    if (destinatarios.para.length === 0) return;
 
     try {
       const token = await this.obtenerToken();
@@ -84,9 +87,8 @@ export class CorreoService {
             message: {
               subject: asunto,
               body: { contentType: 'HTML', content: cuerpoHtml },
-              toRecipients: destinatarios.map((email) => ({
-                emailAddress: { address: email },
-              })),
+              toRecipients: aDireccionesGraph(destinatarios.para),
+              ccRecipients: aDireccionesGraph(destinatarios.copia),
             },
           }),
         },
@@ -105,4 +107,10 @@ export class CorreoService {
       );
     }
   }
+}
+
+function aDireccionesGraph(
+  emails: string[],
+): { emailAddress: { address: string } }[] {
+  return emails.map((email) => ({ emailAddress: { address: email } }));
 }

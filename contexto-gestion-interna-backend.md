@@ -3,7 +3,7 @@
 
 Documento de referencia obligatorio para Claude Code. Leer completo antes de escribir cualquier línea de código.
 
-> **Para el estado más reciente (al 2026-11-19), ir directo a la sección "Multi-rol, código PI, categorías de OC, exportaciones Excel y ajustes (2026-10-27 → 2026-11-19)"** al final del documento. Las secciones están en orden cronológico; cuando dos se contradicen, gana la más nueva. Ojo: `Tarea`, `Rubro` y `Proyecto.numero` (#N) ya no existen.
+> **Para el estado más reciente (al 2026-11-19), ir directo a la sección "Multi-rol, código PI, categorías de OC, exportaciones Excel y ajustes (2026-10-27 → 2026-11-19)"** al final del documento, y para mails/pagos la sección "Pagadores por sector y CC real en los mails (2026-12-18)". Las secciones están en orden cronológico; cuando dos se contradicen, gana la más nueva. Ojo: `Tarea`, `Rubro` y `Proyecto.numero` (#N) ya no existen.
 
 ---
 
@@ -1153,7 +1153,7 @@ Con multi-rol, un usuario ADMIN + ENCARGADO caía en el chequeo de sector del en
 - **Copia por sector** (commits `990f067`, `b4bef06`, `9bf6dc8`): `src/notificaciones/emails-copia-por-sector.ts` define `obtenerEmailsEnCopiaPorSector(nombreSector)`.
   - Busca por nombre de sector normalizado (trim + mayúsculas) y tiene tres grupos: "Gestión" (AE, ECR, ISO, CONSULTING, SEG EMOVE/EMOVE, RENOVABLES - ESCO, ADMINISTRACION, VENTAS), HELIOTEC y SEG GREEN POWER.
   - 2026-12-10: en HELIOTEC se sumó `garfinkel@` y se sacó `albornoz@` (que igual sigue recibiendo el mail de OP aprobada por tener rol PAGOS). Lista actual de HELIOTEC: garfinkel, rodriguez, acosta.
-  - Ojo: no es CC real. `CorreoService.enviar` manda a todos (destinatarios por etapa + copia del sector) en `toRecipients`. Cambiar la lista requiere deploy.
+  - ~~Ojo: no es CC real.~~ Desde 2026-12-18 (rama `pagadores-por-sector`) **sí es CC real**: ver la sección "Pagadores por sector y CC real" más abajo. Cambiar la lista requiere deploy.
   - Si el sector no tiene lista (por ejemplo INDICADORES), el mail sale sin copia. El encargado no está en estas listas porque se le notifica aparte.
 - **Datos bancarios del proveedor en el mail de OP para PAGOS** (commit `2b73b4b`): cuando la forma de pago es transferencia, el mail de la OP aprobada incluye banco, tipo y número de cuenta. Si faltan, agrega un aviso para completarlos.
 - **Total con IVA en el mail de OC y OP** (commit `db309a0`): helper `calcularMontoConIva`. Suma el IVA solo si la orden paga IVA y el monto es neto.
@@ -1197,6 +1197,44 @@ Hay cuatro módulos con el mismo patrón: `fila-*.ts` (mapeo puro, sin exceljs, 
 - `prisma/datos-reales/*.json` tiene RUTs y datos bancarios reales trackeados en git. Está bien mientras el repo sea privado.
 - Prod ya tiene datos reales (desde el 2026-11-20). Los Excel no se volvieron a verificar en prod tras el cambio de total con IVA; el cálculo de las filas está cubierto por los specs.
 - Backend sin rate limiting ni helmet (el login no tiene throttle).
+
+---
+
+## Pagadores por sector y CC real en los mails (2026-12-18, rama `pagadores-por-sector`)
+
+**Motivo:** HELIOTEC paga sus OP por su cuenta. El mail de "lista para pago" les llegaba a todos los usuarios PAGOS (albornoz, soto, marichal, rodriguez, de Administración) y no a quienes pagan HELIOTEC. Además a acosta (HELIOTEC) se le dio rol PAGOS, con lo que empezaba a recibir los pagos de todos los sectores. Y la copia de los mails iba mezclada en "Para".
+
+### Regla: quién paga cada sector
+
+- `src/ordenes-pago/pagadores/pagadores-orden-pago.service.ts` (`PagadoresOrdenPagoService`, mismo patrón que `AprobadorOrdenPagoService`: `@Injectable`, depende de `IUsuariosRepositorio` por token, lo exporta `OrdenesPagoModulo`). Es la **única fuente** de la regla: la usan el mail y el Excel de pagos, para que nadie reciba aviso de una OP que no ve en su Excel o al revés.
+- Configuración en `sectores-con-pago-propio.constantes.ts` (clave = nombre de sector normalizado, igual que `emails-copia-por-sector.ts`; cambiarla requiere deploy). Hoy solo **HELIOTEC**: `pagadores` acosta y rodriguez, `copiaListaParaPago` garfinkel. Tipos en `pagadores/interfaces/pagadores-orden-pago.interface.ts`.
+- Regla (`pagaSector`, privada):
+  - Sector con pago propio → lo pagan solo sus `pagadores`.
+  - Sector normal → lo paga cualquier PAGOS activo, **salvo** los que pertenecen (`Usuario.sectorId`) a un sector con pago propio. Por eso acosta (sector HELIOTEC) paga solo HELIOTEC; rodriguez (ADMINISTRACION, listado en HELIOTEC) paga todo; albornoz/soto/marichal todo menos HELIOTEC.
+  - Siempre se parte de los usuarios **activos con rol PAGOS** (`IUsuariosRepositorio.buscarActivosPorRolConSector`, nuevo): un mail listado sin rol PAGOS o inactivo se ignora.
+- Métodos: `buscarEmailsPagadores(nombreSector)` (Para del mail), `obtenerCopiaListaParaPago(nombreSector)` (null si lo paga Administración), `filtrarOrdenesQuePaga(usuarioId, ordenes)` (Excel). Specs en el `.spec.ts` de al lado.
+
+### Mail de "lista para pago" (OP → APROBADO, el único que va a `ROL_PAGOS`)
+
+- Para = `buscarEmailsPagadores(sector de la OP)`. CC = `copiaListaParaPago` si el sector paga por su cuenta; si no, la copia del sector de siempre (`resolverCopia` en `orden-pago-estado-cambiado.oyente.ts`).
+- HELIOTEC: Para acosta + rodriguez, CC garfinkel. Resto: Para albornoz, soto, marichal, rodriguez; CC la copia del sector.
+- Incluye la OP de pago único (sale por el mismo mail). Los demás mails de OP/OC no cambiaron de destinatarios.
+- Refactor sin cambio de comportamiento en ese oyente: `buscarUsuariosPorTipo` → `buscarEmailsPorTipo` (devuelve emails) y el bloque "pendiente va al aprobador asignado" pasó a `buscarEncargados`.
+
+### CC real en todos los mails de OC y OP
+
+- `CorreoService.enviar(para, asunto, cuerpo, copia = [])` manda `ccRecipients` a Graph. Los dos oyentes pasan la copia del sector como `copia` en vez de mezclarla en Para.
+- `src/notificaciones/separar-destinatarios.ts` (función pura + spec): saca repetidos (sin importar mayúsculas), quien está en Para no se repite en CC, y **si Para queda vacío la copia pasa a Para** (antes iban todos juntos en Para, así nadie deja de recibir un mail que recibía).
+
+### Excel de pagos (`GET /exportacion-pagos`)
+
+- El controller pasa el usuario logueado; el service filtra las OP aprobadas con `filtrarOrdenesQuePaga`. acosta baja solo HELIOTEC; rodriguez todo; albornoz/soto/marichal todo menos HELIOTEC. Query, filas y formato sin cambios; el frontend no cambió.
+
+### Pendiente / fuera de alcance
+
+- **Permiso de confirmar pago / observar pago por sector**: sigue siendo de cualquier PAGOS sobre cualquier OP (decidido dejarlo para después).
+- Tarjeta "OP para pagar" del dashboard y el listado de OP aprobadas siguen mostrando todos los sectores (frontend, filtro `estado: APROBADO` sin sector).
+- Verificado con `tsc`, `eslint`, `jest` (36/36) y arranque de la app (DI ok). **No** se probó un mail ni un Excel reales en local (Docker no estaba levantado) — probar antes de mergear, con el envío de mails desactivado (el `.env` local manda mails reales).
 
 ---
 

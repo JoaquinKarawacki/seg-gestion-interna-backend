@@ -12,6 +12,7 @@ import { OrdenesPagoController } from './ordenes-pago.controller';
 import { OrdenesPagoRepositorio } from './ordenes-pago.repositorio';
 import { OrdenesPagoService } from './ordenes-pago.service';
 import { OrdenCompraAprobadaOyente } from './oyentes/orden-compra-aprobada.oyente';
+import { PagadoresOrdenPagoService } from './pagadores/pagadores-orden-pago.service';
 import { CadenaValidacionOP } from './validaciones/cadena-validacion-op';
 import { ValidarMontoNoExcedeCotizacionEslabon } from './validaciones/validar-monto-no-excede-cotizacion.eslabon';
 import { ValidarProveedorCoincideCotizacionEslabon } from './validaciones/validar-proveedor-coincide-cotizacion.eslabon';
@@ -29,6 +30,7 @@ import { ValidarProveedorCoincideCotizacionEslabon } from './validaciones/valida
     OrdenesPagoService,
     OrdenesPagoAprobacionService,
     AprobadorOrdenPagoService,
+    PagadoresOrdenPagoService,
     OrdenCompraAprobadaOyente,
     {
       provide: ORDENES_PAGO_REPOSITORIO,
@@ -42,6 +44,7 @@ import { ValidarProveedorCoincideCotizacionEslabon } from './validaciones/valida
     ORDENES_PAGO_REPOSITORIO,
     OrdenesPagoAprobacionService,
     AprobadorOrdenPagoService,
+    PagadoresOrdenPagoService,
   ],
 })
 export class OrdenesPagoModulo {}

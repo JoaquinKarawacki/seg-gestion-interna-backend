@@ -6,6 +6,7 @@ import {
   DatosActualizarUsuario,
   DatosCrearUsuario,
   IUsuariosRepositorio,
+  UsuarioConSector,
   UsuarioConSectoresEncargado,
 } from './interfaces/usuarios-repositorio.interface';
 
@@ -51,6 +52,15 @@ export class UsuariosRepositorio implements IUsuariosRepositorio {
         activo: true,
         ...(sectorId ? { sectoresEncargado: { some: { id: sectorId } } } : {}),
       },
+    });
+  }
+
+  async buscarActivosPorRolConSector(
+    rol: RolUsuario,
+  ): Promise<UsuarioConSector[]> {
+    return this.prisma.usuario.findMany({
+      where: { roles: { has: rol }, activo: true },
+      include: { sector: { select: { nombre: true } } },
     });
   }
 

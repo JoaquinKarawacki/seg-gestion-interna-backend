@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { UsuarioAutenticado } from '../comun/interfaces/usuario-autenticado.interface';
 import { ORDENES_PAGO_REPOSITORIO } from '../ordenes-pago/interfaces/ordenes-pago-repositorio.interface';
 import type { IOrdenesPagoRepositorio } from '../ordenes-pago/interfaces/ordenes-pago-repositorio.interface';
+import { PagadoresOrdenPagoService } from '../ordenes-pago/pagadores/pagadores-orden-pago.service';
 import { construirExcelPagos } from './construir-excel-pagos';
 import { mapearFilaPago } from './fila-pago';
 
@@ -14,12 +16,21 @@ export class ExportacionPagosService {
   constructor(
     @Inject(ORDENES_PAGO_REPOSITORIO)
     private readonly ordenesPagoRepositorio: IOrdenesPagoRepositorio,
+    private readonly pagadoresOrdenPagoService: PagadoresOrdenPagoService,
   ) {}
 
-  // Genera el Excel con las OPs aprobadas listas para pagar. Es de solo lectura:
-  // no cambia estados ni dispara eventos.
-  async generarExcelPagosAprobados(): Promise<ArchivoExcel> {
-    const ordenes = await this.ordenesPagoRepositorio.buscarAprobadasParaPago();
+  // Genera el Excel con las OPs aprobadas que paga este usuario (las de los
+  // sectores que paga, ver PagadoresOrdenPagoService). Es de solo lectura: no
+  // cambia estados ni dispara eventos.
+  async generarExcelPagosAprobados(
+    usuario: UsuarioAutenticado,
+  ): Promise<ArchivoExcel> {
+    const aprobadas =
+      await this.ordenesPagoRepositorio.buscarAprobadasParaPago();
+    const ordenes = await this.pagadoresOrdenPagoService.filtrarOrdenesQuePaga(
+      usuario.id,
+      aprobadas,
+    );
     const filas = ordenes.map(mapearFilaPago);
     const buffer = await construirExcelPagos(filas);
     return { buffer, nombreArchivo: `pagos-${fechaArchivo()}.xlsx` };
