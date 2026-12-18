@@ -9,6 +9,10 @@ export type UsuarioConSectoresEncargado = UsuarioModel & {
   sectoresSuplente: { id: string }[];
 };
 
+export type UsuarioConSector = UsuarioModel & {
+  sector: { nombre: string } | null;
+};
+
 export interface DatosCrearUsuario {
   nombre: string;
   email: string;
@@ -40,4 +44,5 @@ export interface IUsuariosRepositorio extends IRepositorioBase<
     rol: RolUsuario,
     sectorId?: string,
   ): Promise<UsuarioModel[]>;
+  buscarActivosPorRolConSector(rol: RolUsuario): Promise<UsuarioConSector[]>;
 }

@@ -1,9 +1,19 @@
-import { Controller, Get, StreamableFile, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Req,
+  StreamableFile,
+  UseGuards,
+} from '@nestjs/common';
+import { Request } from 'express';
 import { RolUsuario } from '../../generated/prisma/enums';
 import { Roles } from '../comun/decoradores/roles.decorador';
 import { JwtGuardia } from '../comun/guardias/jwt.guardia';
 import { RolesGuardia } from '../comun/guardias/roles.guardia';
+import { UsuarioAutenticado } from '../comun/interfaces/usuario-autenticado.interface';
 import { ExportacionPagosService } from './exportacion-pagos.service';
+
+type SolicitudAutenticada = Request & { user: UsuarioAutenticado };
 
 const TIPO_XLSX =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -19,9 +29,13 @@ export class ExportacionPagosController {
   // binario directo (StreamableFile), salteando el envelope { datos, mensaje }.
   @Get()
   @Roles(RolUsuario.PAGOS)
-  async exportarPagosAprobados(): Promise<StreamableFile> {
+  async exportarPagosAprobados(
+    @Req() solicitud: SolicitudAutenticada,
+  ): Promise<StreamableFile> {
     const { buffer, nombreArchivo } =
-      await this.exportacionPagosService.generarExcelPagosAprobados();
+      await this.exportacionPagosService.generarExcelPagosAprobados(
+        solicitud.user,
+      );
     return new StreamableFile(buffer, {
       type: TIPO_XLSX,
       disposition: `attachment; filename="${nombreArchivo}"`,

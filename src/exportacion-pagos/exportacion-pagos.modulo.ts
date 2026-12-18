@@ -3,8 +3,9 @@ import { OrdenesPagoModulo } from '../ordenes-pago/ordenes-pago.modulo';
 import { ExportacionPagosController } from './exportacion-pagos.controller';
 import { ExportacionPagosService } from './exportacion-pagos.service';
 
-// OrdenesPagoModulo exporta ORDENES_PAGO_REPOSITORIO, que es lo único que este
-// módulo necesita para leer las OPs aprobadas.
+// OrdenesPagoModulo exporta ORDENES_PAGO_REPOSITORIO (para leer las OPs
+// aprobadas) y PagadoresOrdenPagoService (para quedarse con las que paga cada
+// usuario).
 @Module({
   imports: [OrdenesPagoModulo],
   controllers: [ExportacionPagosController],

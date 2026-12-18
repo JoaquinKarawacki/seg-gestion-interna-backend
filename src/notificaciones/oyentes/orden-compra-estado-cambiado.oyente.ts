@@ -61,15 +61,11 @@ export class OrdenCompraEstadoCambiadoOyente {
         plantilla.destinatarios,
         evento,
       );
-      const emailsEnCopia = obtenerEmailsEnCopiaPorSector(oc.sector.nombre);
-      const destinatariosFinales = [
-        ...new Set([...destinatarios, ...emailsEnCopia]),
-      ];
-
       await this.correoService.enviar(
-        destinatariosFinales,
+        destinatarios,
         plantilla.asunto,
         plantilla.cuerpo,
+        obtenerEmailsEnCopiaPorSector(oc.sector.nombre),
       );
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : String(error);
