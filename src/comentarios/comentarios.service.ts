@@ -1,6 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { EstadoOP, RolUsuario } from '../../generated/prisma/enums';
-import { tieneRol } from '../comun/autorizacion/roles.util';
+import { EstadoOP } from '../../generated/prisma/enums';
 import type {
   ComentarioModel,
   OrdenPagoModel,
@@ -74,7 +73,6 @@ export class ComentariosService {
     // un suplente del sector): otro encargado del sector comenta sin frenarla.
     if (
       orden.estado === EstadoOP.PENDIENTE &&
-      tieneRol(usuario, RolUsuario.ENCARGADO) &&
       (await this.aprobadorOrdenPagoService.puedeAprobar(orden, usuario))
     ) {
       await this.ordenesPagoAprobacionService.marcarEnConsulta(

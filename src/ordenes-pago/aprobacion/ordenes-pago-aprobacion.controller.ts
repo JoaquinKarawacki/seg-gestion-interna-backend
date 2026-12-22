@@ -27,6 +27,8 @@ import { OrdenesPagoAprobacionService } from './ordenes-pago-aprobacion.service'
 
 type SolicitudAutenticada = Request & { user: UsuarioAutenticado };
 
+// aprobar/rechazar no llevan @Roles: el permiso depende de la orden (quien
+// aprobó su OC o un suplente del sector) y lo valida el service.
 @Controller('ordenes-pago')
 @UseGuards(JwtGuardia, RolesGuardia)
 export class OrdenesPagoAprobacionController {
@@ -48,7 +50,6 @@ export class OrdenesPagoAprobacionController {
   }
 
   @Post(':id/aprobar')
-  @Roles(RolUsuario.ENCARGADO)
   @HttpCode(HttpStatus.OK)
   async aprobar(
     @Param('id') id: string,
@@ -62,7 +63,6 @@ export class OrdenesPagoAprobacionController {
   }
 
   @Post(':id/rechazar')
-  @Roles(RolUsuario.ENCARGADO)
   @HttpCode(HttpStatus.OK)
   async rechazar(
     @Param('id') id: string,

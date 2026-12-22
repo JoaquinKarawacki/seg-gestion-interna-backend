@@ -26,6 +26,8 @@ import { OrdenesCompraAprobacionService } from './ordenes-compra-aprobacion.serv
 
 type SolicitudAutenticada = Request & { user: UsuarioAutenticado };
 
+// aprobar/rechazar no llevan @Roles: el permiso depende del sector de la orden
+// (encargado o suplente) y lo valida el service.
 @Controller('ordenes-compra')
 @UseGuards(JwtGuardia, RolesGuardia)
 export class OrdenesCompraAprobacionController {
@@ -44,7 +46,6 @@ export class OrdenesCompraAprobacionController {
   }
 
   @Post(':id/aprobar')
-  @Roles(RolUsuario.ENCARGADO)
   @HttpCode(HttpStatus.OK)
   async aprobar(
     @Param('id') id: string,
@@ -55,7 +56,6 @@ export class OrdenesCompraAprobacionController {
   }
 
   @Post(':id/rechazar')
-  @Roles(RolUsuario.ENCARGADO)
   @HttpCode(HttpStatus.OK)
   async rechazar(
     @Param('id') id: string,
