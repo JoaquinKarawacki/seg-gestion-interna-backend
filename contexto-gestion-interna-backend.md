@@ -1233,9 +1233,16 @@ Hay cuatro módulos con el mismo patrón: `fila-*.ts` (mapeo puro, sin exceljs, 
 
 ### Pendiente / fuera de alcance
 
-- **Permiso de confirmar pago / observar pago por sector**: sigue siendo de cualquier PAGOS sobre cualquier OP (decidido dejarlo para después).
-- Tarjeta "OP para pagar" del dashboard y el listado de OP aprobadas siguen mostrando todos los sectores (frontend, filtro `estado: APROBADO` sin sector).
+- ~~Permiso de confirmar/observar pago por sector~~ y ~~tarjetas y listado "para pagar" con todos los sectores~~ — **resueltos el 2026-12-22**, ver la sección siguiente.
 - Verificado con `tsc`, `eslint`, `jest` (36/36) y arranque de la app (DI ok). **No** se probó un mail ni un Excel reales en local (Docker no estaba levantado) — probar antes de mergear, con el envío de mails desactivado (el `.env` local manda mails reales).
+
+### Solo paga el sector quien le corresponde (2026-12-22, rama `pagar-solo-sectores-propios`)
+
+- `confirmar-pago`, `observar-pago` y `resolver-observacion` exigen, además del rol PAGOS (`@Roles`), que al usuario le toque pagar el sector de la OP: `validarPuedePagar` en `OrdenesPagoAprobacionService` → `PagadoresOrdenPagoService.puedePagar`. Si no, 403 `NO_PAGA_ESTE_SECTOR`, sin cambio de estado ni mails.
+- `GET /pagadores/mis-sectores` (rol PAGOS): ids de los sectores que paga el usuario logueado. Lo usa el front para no copiar la regla. Va en su propio controller porque bajo `/ordenes-pago` lo capturaría `GET /ordenes-pago/:id`.
+- `PagadoresOrdenPagoService` ahora también depende de `ISectoresRepositorio` (la OP trae `sectorId` y la configuración es por nombre). El usuario se lee de la base, no del token.
+- **Decisión: sin respaldo de ADMIN.** Un ADMIN sin rol PAGOS no paga, y HELIOTEC lo pagan solo acosta y rodriguez; sumar a alguien es cambiar `SECTORES_CON_PAGO_PROPIO` y deployar.
+- Specs: `pagadores-orden-pago.service.spec.ts` y `ordenes-pago-aprobacion.service.spec.ts`.
 
 ---
 

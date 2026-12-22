@@ -10,3 +10,8 @@ export interface PagoPropioSector {
 export interface OrdenPagoConSector {
   sector: { nombre: string };
 }
+
+// Una OP sin la relación de sector cargada (la que manejan las transiciones).
+export interface OrdenPagoParaPagar {
+  sectorId: string;
+}

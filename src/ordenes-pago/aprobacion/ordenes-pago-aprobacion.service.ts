@@ -18,6 +18,7 @@ import { construirEventoOrdenPagoEstadoCambiado } from '../eventos/construir-eve
 import { ORDENES_PAGO_REPOSITORIO } from '../interfaces/ordenes-pago-repositorio.interface';
 import type { IOrdenesPagoRepositorio } from '../interfaces/ordenes-pago-repositorio.interface';
 import { mapearRespuestaOrdenPago } from '../ordenes-pago.mapper';
+import { PagadoresOrdenPagoService } from '../pagadores/pagadores-orden-pago.service';
 import { RespuestaHistorialEstadoOPDto } from './dtos/respuesta-historial-estado-op.dto';
 import { AprobadorOrdenPagoService } from './aprobador-orden-pago.service';
 import { TRANSICIONES_VALIDAS_OP } from './transiciones-op';
@@ -35,6 +36,7 @@ export class OrdenesPagoAprobacionService {
     private readonly emisorEventos: EventEmitter2,
     private readonly auditoriaService: AuditoriaService,
     private readonly aprobadorOrdenPagoService: AprobadorOrdenPagoService,
+    private readonly pagadoresOrdenPagoService: PagadoresOrdenPagoService,
   ) {}
 
   // `notificar: false` registra la transición (historial + auditoría) sin emitir
@@ -116,6 +118,7 @@ export class OrdenesPagoAprobacionService {
     motivo: string,
   ): Promise<RespuestaOrdenPagoDto> {
     const orden = await this.obtenerOrdenOFallar(id);
+    await this.validarPuedePagar(orden, usuario);
     const resultado = await this.ejecutarTransicion(
       orden,
       EstadoOP.PAGO_OBSERVADO,
@@ -139,6 +142,7 @@ export class OrdenesPagoAprobacionService {
     motivo?: string,
   ): Promise<RespuestaOrdenPagoDto> {
     const orden = await this.obtenerOrdenOFallar(id);
+    await this.validarPuedePagar(orden, usuario);
     const resultado = await this.ejecutarTransicion(
       orden,
       EstadoOP.APROBADO,
@@ -161,6 +165,7 @@ export class OrdenesPagoAprobacionService {
     usuario: UsuarioAutenticado,
   ): Promise<RespuestaOrdenPagoDto> {
     const orden = await this.obtenerOrdenOFallar(id);
+    await this.validarPuedePagar(orden, usuario);
     const resultado = await this.ejecutarTransicion(
       orden,
       EstadoOP.PAGADO,
@@ -290,6 +295,24 @@ export class OrdenesPagoAprobacionService {
         error: 'NO_ES_APROBADOR_DE_LA_ORDEN',
         mensaje:
           'Esta orden de pago la aprueba quien aprobó su orden de compra o un suplente del sector',
+      });
+    }
+  }
+
+  // El rol PAGOS lo exige el controller; acá se valida que además le toque pagar
+  // el sector de la orden (ver PagadoresOrdenPagoService).
+  private async validarPuedePagar(
+    orden: OrdenPagoModel,
+    usuario: UsuarioAutenticado,
+  ): Promise<void> {
+    const puede = await this.pagadoresOrdenPagoService.puedePagar(
+      orden,
+      usuario.id,
+    );
+    if (!puede) {
+      throw new ForbiddenException({
+        error: 'NO_PAGA_ESTE_SECTOR',
+        mensaje: 'No te corresponde pagar las órdenes de pago de este sector',
       });
     }
   }
