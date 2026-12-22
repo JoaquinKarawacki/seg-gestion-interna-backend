@@ -1244,6 +1244,10 @@ Hay cuatro módulos con el mismo patrón: `fila-*.ts` (mapeo puro, sin exceljs, 
 - **Decisión: sin respaldo de ADMIN.** Un ADMIN sin rol PAGOS no paga, y HELIOTEC lo pagan solo acosta y rodriguez; sumar a alguien es cambiar `SECTORES_CON_PAGO_PROPIO` y deployar.
 - Specs: `pagadores-orden-pago.service.spec.ts` y `ordenes-pago-aprobacion.service.spec.ts`.
 
+### La factura de una OP pagada no se reemplaza (2026-12-22, rama `factura-op-pagada`)
+
+- `PATCH /ordenes-pago/:id/factura` responde 409 `FACTURA_DE_ORDEN_PAGADA` si la OP está PAGADO **y ya tiene factura** (reemplazarla borraba el PDF anterior). Una OP pagada **sin** factura sí permite adjuntarla, porque puede llegar después del pago. En los demás estados no cambia. Spec en `ordenes-pago.service.spec.ts`.
+
 ---
 
 ## Plan de etapas

@@ -292,6 +292,7 @@ export class OrdenesPagoService {
     usuario: UsuarioAutenticado,
   ): Promise<RespuestaOrdenPagoDto> {
     const ordenExistente = await this.obtenerOrdenOFallar(id);
+    this.validarPuedeCambiarFactura(ordenExistente);
     const facturaGuardada = await this.almacenamiento.guardar(
       factura.buffer,
       factura.originalname,
@@ -478,6 +479,18 @@ export class OrdenesPagoService {
       throw new ConflictException({
         error: 'ORDEN_PAGO_NO_APROBADA',
         mensaje: 'Solo se puede editar una orden de pago aprobada',
+      });
+    }
+  }
+
+  // Una OP pagada conserva la factura con la que se pagó: reemplazarla borra el
+  // PDF anterior. Si no tenía, se puede adjuntar (puede llegar después del pago).
+  private validarPuedeCambiarFactura(orden: OrdenPagoModel): void {
+    if (orden.estado === EstadoOP.PAGADO && orden.facturaPdfRuta) {
+      throw new ConflictException({
+        error: 'FACTURA_DE_ORDEN_PAGADA',
+        mensaje:
+          'No se puede reemplazar la factura de una orden de pago pagada',
       });
     }
   }
