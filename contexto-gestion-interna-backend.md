@@ -1122,6 +1122,7 @@ Continuación de la sección anterior. Documenta **todo lo posterior al 2026-10-
 
 - Relación N-N `Usuario.sectoresSuplente ↔ Sector`.
 - Para **aprobar o rechazar** OC y OP alcanza con ser **encargado O suplente** del sector (`validarPuedeAprobarSector`). **Anular** sigue siendo solo del encargado.
+- **El suplente no necesita el rol ENCARGADO** (2026-12-22, rama `suplente-sin-rol-encargado`). Antes `@Roles(ENCARGADO)` en `aprobar`/`rechazar` le daba 403 aunque el front le mostrara el botón. Esos endpoints ya **no llevan `@Roles`**: el permiso depende de la orden y lo valida el service (OC: `validarPuedeAprobarSector`, que ahora exige el rol ENCARGADO al encargado; OP: `AprobadorOrdenPagoService`). Criterio: si depende solo del rol, `@Roles`; si depende de la relación con la orden, el service. Se descartó un rol `SUPLENTE` porque duplicaría lo que ya dice `sectoresSuplente`. Specs en `ordenes-compra-aprobacion.service.spec.ts`, `roles.guardia.spec.ts` y `comentarios.service.spec.ts`.
 - El suplente **no recibe notificaciones**: los destinatarios siguen siendo los encargados. Es un respaldo, por ejemplo si el encargado está de licencia, y aprueba desde la lista de pendientes.
 - `sectoresSuplente` viaja en el JWT (acepta tokens viejos). El ABM de usuarios maneja `sectoresSuplenteIds`.
 
@@ -1131,7 +1132,7 @@ Continuación de la sección anterior. Documenta **todo lo posterior al 2026-10-
 - "Quien aprobó la OC" = el último paso a APROBADO de `historial_estado_oc` (`IOrdenesCompraRepositorio.buscarUltimoAprobador`); si la OC se editó y se re-aprobó, cuenta el más reciente. No hay columna nueva ni migración.
 - **Vuelve a la regla del sector** (cualquier encargado o suplente) si no hay aprobador asignado: OP sin OC (históricas), o quien aprobó la OC está inactivo o ya no es encargado/suplente de ese sector.
 - El mail de **PENDIENTE** va solo al aprobador asignado (si no hay, a todos los encargados del sector, como antes). Los otros mails a `ENCARGADO_SECTOR` (pagado, anulado, observado) no cambiaron.
-- Comentar una OP PENDIENTE la pasa a EN_CONSULTA solo si quien comenta tiene rol ENCARGADO **y** puede aprobarla con esta regla.
+- Comentar una OP PENDIENTE la pasa a EN_CONSULTA solo si quien comenta puede aprobarla con esta regla (desde 2026-12-22 no se exige además el rol ENCARGADO, para incluir al suplente que no lo tiene).
 - `GET /ordenes-pago/:id` devuelve `aprobadorAsignadoId` (solo el detalle, no el listado).
 
 ### Tipo de orden "Otros" (commit `ae8ad76`, migración `20261109130000_agregar_tipo_oc_otros`)

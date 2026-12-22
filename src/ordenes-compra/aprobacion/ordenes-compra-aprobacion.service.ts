@@ -155,15 +155,18 @@ export class OrdenesCompraAprobacionService {
     }
   }
 
-  // Puede aprobar/rechazar quien es encargado del sector o su suplente (respaldo).
+  // Puede aprobar/rechazar el encargado del sector o su suplente (respaldo). El
+  // rol se valida acá y no con @Roles: el suplente puede no ser ENCARGADO.
   private validarPuedeAprobarSector(
     solicitud: OrdenCompraModel,
     usuario: UsuarioAutenticado,
   ): void {
-    const puede =
-      usuario.sectoresEncargado.includes(solicitud.sectorId) ||
-      usuario.sectoresSuplente.includes(solicitud.sectorId);
-    if (!puede) {
+    const esEncargado =
+      tieneRol(usuario, RolUsuario.ENCARGADO) &&
+      usuario.sectoresEncargado.includes(solicitud.sectorId);
+    const esSuplente = usuario.sectoresSuplente.includes(solicitud.sectorId);
+
+    if (!esEncargado && !esSuplente) {
       throw new ForbiddenException({
         error: 'SIN_PERMISO_SOBRE_SECTOR',
         mensaje: 'No tenés permiso sobre el sector de esta orden de compra',

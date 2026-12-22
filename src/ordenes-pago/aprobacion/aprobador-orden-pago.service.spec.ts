@@ -65,6 +65,28 @@ describe('AprobadorOrdenPagoService', () => {
     await expect(servicio.puedeAprobar(OP, suplente)).resolves.toBe(true);
   });
 
+  it('el suplente sin rol ENCARGADO también puede', async () => {
+    const servicio = crearServicio(aprobador('jefe-a'));
+    const suplenteSinRol = usuario('suplente-sin-rol', {
+      roles: [RolUsuario.SOLICITANTE],
+      sectoresSuplente: [SECTOR],
+    });
+    await expect(servicio.puedeAprobar(OP, suplenteSinRol)).resolves.toBe(true);
+  });
+
+  it('un solicitante común NO puede, haya o no aprobador asignado', async () => {
+    const solicitante = usuario('solicitante', {
+      roles: [RolUsuario.SOLICITANTE],
+      sectorId: SECTOR,
+    });
+    await expect(
+      crearServicio(aprobador('jefe-a')).puedeAprobar(OP, solicitante),
+    ).resolves.toBe(false);
+    await expect(
+      crearServicio(null).puedeAprobar(OP, solicitante),
+    ).resolves.toBe(false);
+  });
+
   it('si quien aprobó la OC ya no está en el sector, vuelve la regla del sector', async () => {
     const servicio = crearServicio(
       aprobador('jefe-a', { sectoresEncargado: [{ id: OTRO_SECTOR }] }),
