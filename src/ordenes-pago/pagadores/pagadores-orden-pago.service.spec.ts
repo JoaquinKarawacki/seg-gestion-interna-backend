@@ -1,3 +1,4 @@
+import type { ISectoresRepositorio } from '../../sectores/interfaces/sectores-repositorio.interface';
 import type {
   IUsuariosRepositorio,
   UsuarioConSector,
@@ -18,11 +19,19 @@ const ALBORNOZ = pagador('albornoz', 'ADMINISTRACION');
 const SOTO = pagador('soto', null);
 const PAGADORES_ACTIVOS = [ACOSTA, RODRIGUEZ, ALBORNOZ, SOTO];
 
+const SECTORES = [
+  { id: 'sector-heliotec', nombre: 'Heliotec' },
+  { id: 'sector-ae', nombre: 'AE' },
+];
+
 function crearServicio(pagadores = PAGADORES_ACTIVOS) {
-  const repo = {
+  const usuarios = {
     buscarActivosPorRolConSector: jest.fn().mockResolvedValue(pagadores),
   } as unknown as IUsuariosRepositorio;
-  return new PagadoresOrdenPagoService(repo);
+  const sectores = {
+    buscarTodos: jest.fn().mockResolvedValue(SECTORES),
+  } as unknown as ISectoresRepositorio;
+  return new PagadoresOrdenPagoService(usuarios, sectores);
 }
 
 function orden(id: string, nombreSector: string) {
@@ -107,6 +116,26 @@ describe('PagadoresOrdenPagoService', () => {
 
     it('usuario que no es PAGOS activo: nada', async () => {
       await expect(idsQuePaga('ex-pagos')).resolves.toEqual([]);
+    });
+  });
+
+  describe('listarSectoresQuePaga y puedePagar', () => {
+    it.each([
+      ['acosta', ['sector-heliotec']],
+      ['rodriguez', ['sector-heliotec', 'sector-ae']],
+      ['albornoz', ['sector-ae']],
+      ['ex-pagos', []],
+    ])('%s', async (usuarioId, esperados) => {
+      const servicio = crearServicio();
+
+      await expect(servicio.listarSectoresQuePaga(usuarioId)).resolves.toEqual(
+        esperados,
+      );
+      for (const { id: sectorId } of SECTORES) {
+        await expect(
+          servicio.puedePagar({ sectorId }, usuarioId),
+        ).resolves.toBe(esperados.includes(sectorId));
+      }
     });
   });
 });
